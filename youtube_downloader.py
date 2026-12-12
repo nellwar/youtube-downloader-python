@@ -29,6 +29,13 @@ class Choice:
     audio_only: bool = False
 
 
+def bundled_ffmpeg() -> str | None:
+    """Path of the FFmpeg that is packed inside the Windows .exe (None when running from source)."""
+    base = getattr(sys, "_MEIPASS", None)
+    path = os.path.join(base, "ffmpeg", "ffmpeg.exe") if base else ""
+    return path if os.path.exists(path) else None
+
+
 def list_choices(url: str) -> list[Choice]:
     """Ask yt-dlp for the formats of `url` and turn them into drop-down choices."""
     with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "noplaylist": True}) as ydl:
@@ -76,6 +83,8 @@ def download(url: str, folder: str, choice: Choice, on_progress: Callable[[float
         "no_warnings": True,
         "noprogress": True,
     }
+    if bundled_ffmpeg():
+        options["ffmpeg_location"] = bundled_ffmpeg()
     if choice.audio_only:
         options["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]
 
@@ -170,7 +179,7 @@ class App:
         folder = filedialog.askdirectory(title="Save to...")
         if not folder:
             return
-        if shutil.which("ffmpeg") is None:
+        if bundled_ffmpeg() is None and shutil.which("ffmpeg") is None:
             messagebox.showwarning("FFmpeg missing", "FFmpeg is needed to merge video and audio or to make MP3 files.")
         self.progress.set(0)
         self.status.config(text="Starting download...")
@@ -203,10 +212,15 @@ class App:
         messagebox.showerror("Error", f"Download failed:\n{error}")
 
 
-def self_test(url: str, report_path: str) -> None:
-    """Used to check a built .exe: fetch the qualities of `url` and write them to a file."""
+def self_test(url: str, report_path: str, folder: str | None = None) -> None:
+    """Used to check a built .exe: fetch the qualities of `url`, optionally download a video and an MP3, and write a report."""
     try:
-        text = "OK\n" + "\n".join(choice.label for choice in list_choices(url))
+        choices = list_choices(url)
+        lines = ["OK"] + [choice.label for choice in choices]
+        if folder:
+            for choice in (choices[0], choices[-1]):
+                lines.append("saved: " + download(url, folder, choice, lambda percent: None))
+        text = "\n".join(lines)
     except Exception as error:
         text = f"FAILED: {error}"
     with open(report_path, "w", encoding="utf-8") as report:
@@ -214,8 +228,8 @@ def self_test(url: str, report_path: str) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) == 4 and sys.argv[1] == "--selftest":
-        self_test(sys.argv[2], sys.argv[3])
+    if len(sys.argv) in (4, 5) and sys.argv[1] == "--selftest":
+        self_test(*sys.argv[2:])
         return
     root = tk.Tk()
     App(root)
