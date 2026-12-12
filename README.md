@@ -19,7 +19,17 @@ A small desktop app built with **Tkinter** and **yt-dlp**. Paste a link, fetch t
 
 The code separates the logic (`list_choices`, `download`) from the interface (`App`), so the logic can be tested without opening a window.
 
-## Run
+## Download (Windows)
+Get **YouTube-Downloader.exe** from the [latest release](https://github.com/nellwar/youtube-downloader-python/releases/latest) and double-click it. No Python needed. FFmpeg must be installed (winget install ffmpeg).
+
+Windows may show a SmartScreen warning because the file is not code-signed; choose *More info* then *Run anyway*. You can also build it yourself:
+
+`ash
+pip install pyinstaller
+pyinstaller --onefile --windowed --name YouTube-Downloader --icon assets/logo.ico --add-data "assets;assets" youtube_downloader.py
+`
+
+## Run from source
 Python 3.10 or newer and FFmpeg are needed.
 
 ```bash

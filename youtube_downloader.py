@@ -7,6 +7,7 @@ Downloads run in a background thread so the window never freezes.
 import os
 import queue
 import shutil
+import sys
 import threading
 import tkinter as tk
 from dataclasses import dataclass
@@ -202,7 +203,20 @@ class App:
         messagebox.showerror("Error", f"Download failed:\n{error}")
 
 
+def self_test(url: str, report_path: str) -> None:
+    """Used to check a built .exe: fetch the qualities of `url` and write them to a file."""
+    try:
+        text = "OK\n" + "\n".join(choice.label for choice in list_choices(url))
+    except Exception as error:
+        text = f"FAILED: {error}"
+    with open(report_path, "w", encoding="utf-8") as report:
+        report.write(text)
+
+
 def main() -> None:
+    if len(sys.argv) == 4 and sys.argv[1] == "--selftest":
+        self_test(sys.argv[2], sys.argv[3])
+        return
     root = tk.Tk()
     App(root)
     root.mainloop()
